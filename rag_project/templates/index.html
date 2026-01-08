@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super-RAG Analytics</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="glass-container">
+        <header>
+            <h1>AI Business Intelligence & Decision Support System</h1>
+            <p class="subtitle">Semantic Production-Ready Retrieval Augmented Generation</p>
+        </header>
+
+        <main>
+            <section class="input-section">
+                <div class="search-box">
+                    <input type="text" id="queryInput" placeholder="Ask a question about your sales data..."
+                        autocomplete="off">
+                    <button id="askBtn">
+                        <span class="btn-text">Analyze</span>
+                        <div class="loader" id="loader"></div>
+                    </button>
+                </div>
+                <div class="controls">
+                    <label for="topK">Retrieved Contexts: </label>
+                    <input type="range" id="topK" min="1" max="10" value="5">
+                    <span id="topKVal">5</span>
+                </div>
+            </section>
+
+            <section class="results-section hidden" id="resultsSection">
+                <div class="answer-card">
+                    <h2>Generated Insight</h2>
+                    <p id="answerText"></p>
+                </div>
+
+                <div class="context-section">
+                    <h3>Retrieved Contexts</h3>
+                    <div id="contextList" class="context-grid"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>
