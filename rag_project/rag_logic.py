@@ -3,9 +3,12 @@ import json
 import numpy as np
 import faiss
 from sentence_transformers import SentenceTransformer
-from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 import torch
 from tqdm import tqdm
+import google.generativeai as genai
+from dotenv import load_dotenv
+
+load_dotenv()
 
 class DocumentIndexer:
     def __init__(self, model_name='sentence-transformers/all-MiniLM-L6-v2'):
@@ -60,7 +63,7 @@ class DocumentIndexer:
         print(f"Index built successfully in {output_dir}")
 
 class RAGPipeline:
-    def __init__(self, index_dir='rag_index', model_name='sentence-transformers/all-MiniLM-L6-v2', llm_name='google/flan-t5-base'):
+    def __init__(self, index_dir='rag_index', model_name='sentence-transformers/all-MiniLM-L6-v2', api_key=None):
         self.index_dir = index_dir
         self.embed_model = SentenceTransformer(model_name)
         
@@ -73,12 +76,13 @@ class RAGPipeline:
             for line in f:
                 self.metadata.append(json.loads(line))
         
-        # Load LLM
-        print("Loading LLM model...")
-        self.tokenizer = AutoTokenizer.from_pretrained(llm_name)
-        self.llm = AutoModelForSeq2SeqLM.from_pretrained(llm_name)
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        self.llm.to(self.device)
+        # Initialize Gemini
+        gemini_api_key = api_key or os.getenv("GEMINI_API_KEY")
+        if not gemini_api_key:
+            print("Warning: GEMINI_API_KEY not found. generate_answer will fail.")
+        else:
+            genai.configure(api_key=gemini_api_key)
+            self.llm_model = genai.GenerativeModel('gemini-2.0-flash-exp')
 
     def retrieve(self, query, k=5):
         query_vec = self.embed_model.encode([query], normalize_embeddings=True)
@@ -98,16 +102,21 @@ class RAGPipeline:
 
     def generate_answer(self, query, retrieved_rows):
         context_text = "\n".join([row["text"] for row in retrieved_rows])
-        prompt = f"""Answer the question using the provided records.
+        prompt = f"""You are a business intelligence assistant. Answer the question specifically using the provided sales records.
+If the data doesn't contain the answer, say you don't have enough information.
+
 Question: {query}
-Context:
+
+Context from Sales Records:
 {context_text}
+
 Answer:"""
 
-        inputs = self.tokenizer(prompt, return_tensors="pt").to(self.device)
-        outputs = self.llm.generate(**inputs, max_new_tokens=100)
-        answer = self.tokenizer.decode(outputs[0], skip_special_tokens=True)
-        return answer
+        try:
+            response = self.llm_model.generate_content(prompt)
+            return response.text
+        except Exception as e:
+            return f"Error generating answer with Gemini: {str(e)}"
 
     def answer_question(self, query, k=5):
         retrieved = self.retrieve(query, k=k)

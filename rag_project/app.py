@@ -1,6 +1,10 @@
 from flask import Flask, request, jsonify, render_template
 import os
 from rag_logic import RAGPipeline
+import google.generativeai as genai
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
 
@@ -12,7 +16,7 @@ def get_pipeline():
     global pipeline
     if pipeline is None:
         if os.path.exists(INDEX_DIR):
-            pipeline = RAGPipeline(index_dir=INDEX_DIR)
+            pipeline = RAGPipeline(index_dir=INDEX_DIR, api_key=os.getenv("GEMINI_API_KEY"))
         else:
             return None
     return pipeline

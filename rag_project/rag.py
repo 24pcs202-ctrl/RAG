@@ -29,7 +29,7 @@ def main():
             print(f"Error: Index directory '{args.index}' not found. Run 'build' first.")
             sys.exit(1)
         
-        pipeline = RAGPipeline(index_dir=args.index)
+        pipeline = RAGPipeline(index_dir=args.index, api_key=os.getenv("GEMINI_API_KEY"))
         answer, retrieved = pipeline.answer_question(args.question, k=args.top_k)
         
         print("\n" + "="*50)
